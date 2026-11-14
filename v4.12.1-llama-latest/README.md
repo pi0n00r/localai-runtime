@@ -40,14 +40,18 @@ Published tags:
 - `ghcr.io/pi0n00r/localai:v4.12.1-llama-1e4440518`
 - `ghcr.io/pi0n00r/localai:v4.12.1-llama-latest`
 
-The second tag is a convenience alias for the same immutable image digest. It
-does not make the build floating or automatically update production.
+Both tags are mutable aliases. The schema correction advanced them beyond the
+original release receipt; [BUILD-RECEIPT.md](BUILD-RECEIPT.md) records the current
+image, exact build, original tag anchor and deployment boundary. Restore by the
+recorded digest; a tag change does not automatically update production.
 
 The image targets ROCm 7.2.1 and `gfx1151`. The backend lives at
 `/var/lib/local-ai/backends/llama-cpp`, leaving `/backends` available for
 operator-managed backends. User-installed backends retain LocalAI's normal
 precedence over the embedded system backend.
 
-This is a build artifact, not a production promotion. Promotion still requires
-the established full-context, LocalAI routing, tool-call, structured-output,
-authentication, dual-stack, and running-hash gates on the target host.
+AIgis visitor deployment and its inference-only acceptance are recorded in
+[BUILD-RECEIPT.md](BUILD-RECEIPT.md). They do not qualify unrelated consumers,
+CPU/offline installation, clean-machine inference or LKG promotion. Keep model
+use unauthenticated under the fleet contract and verify the actual consumer
+when separately deploying to another target.
