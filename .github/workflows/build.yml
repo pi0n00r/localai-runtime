@@ -31,7 +31,7 @@ jobs:
     env:
       LOCALAI_COMMIT: ec9274027eadd552d56f2c6c1fe86cd9216a991a
       LOCALAI_SCHEMA_FIX_COMMIT: 035f7acadf4d98ee78d04c6e01a88fb2c98c0cb9
-      LLAMA_COMMIT: 1e44405182af8f404b7454497160a0539653c68c
+      LLAMA_COMMIT: d14460c1c9b0a64f1f6bb3f1c15f1274d95ccfcf
       BACKEND_REPOSITORY: ghcr.io/pi0n00r/localai-llama-backend
       RUNTIME_REPOSITORY: ghcr.io/pi0n00r/localai
       LOCALAI_RUNTIME: docker.io/localai/localai@sha256:ac48a6f50d9a7557df457c4abd886c0fd2eec74cc53265ecfce226393b6445f4
@@ -51,7 +51,7 @@ jobs:
           git -C "$RUNNER_TEMP/LocalAI" checkout --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/LocalAI" rev-parse HEAD)" = "$LOCALAI_COMMIT"
           test "$(sha256sum "$GITHUB_WORKSPACE/v4.12.1-llama-latest/localai-v4.12.1-llama.patch" | cut -d " " -f 1)" = \
-            "c4cc632613433da05c4a4df67ed678304e65855c2daee3ff5666e8d398d2e4ec"
+            "5756139841b02627f831191e8f1391bd76c6328b4f90aa4acf7a4efd5da90eec"
           git -C "$RUNNER_TEMP/LocalAI" apply \
             "$GITHUB_WORKSPACE/v4.12.1-llama-latest/localai-v4.12.1-llama.patch"
           test "$(sha256sum "$GITHUB_WORKSPACE/v4.12.1-llama-latest/localai-json-schema-bounds.patch" | cut -d " " -f 1)" = \
@@ -66,7 +66,7 @@ jobs:
             "$GITHUB_WORKSPACE/v4.12.1-llama-latest/0001-add-server-task-type-score-rebased.patch" \
             "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/patches/0001-add-server-task-type-score.patch"
           test "$(sha256sum "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/patches/0001-add-server-task-type-score.patch" | cut -d " " -f 1)" = \
-            "d7d47b49e0b68cc2b8a47759ab1a182a7727eb776f77d995546bb6bd1d5a5d77"
+            "8ca5d1ce9a01c2adbc2538f9eddd0e62a61c9beadbd1bcf0069f7e9919d6425b"
           test "$(sha256sum "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/patches/0002-add-server-task-type-tts.patch" | cut -d " " -f 1)" = \
             "e3ccc3ebb172411553b943b7ea5ce6079845f2bc2cce62c17b767cffdbad0d57"
           rm "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/patches/0002-add-server-task-type-tts.patch"
@@ -122,7 +122,7 @@ jobs:
             BUILDER_BASE_IMAGE=${{ env.GRPC_BUILDER }}
             BUILDER_TARGET=builder-prebuilt
           tags: |
-            ${{ env.BACKEND_REPOSITORY }}:v4.12.1-llama-1e4440518
+            ${{ env.BACKEND_REPOSITORY }}:v4.12.1-llama-d14460c1c
             ${{ env.BACKEND_REPOSITORY }}:v4.12.1-llama-latest
 
       - name: Resolve immutable backend digest
@@ -154,7 +154,7 @@ jobs:
             LOCALAI_SCHEMA_FIX_COMMIT=${{ env.LOCALAI_SCHEMA_FIX_COMMIT }}
             LLAMA_COMMIT=${{ env.LLAMA_COMMIT }}
           tags: |
-            ${{ env.RUNTIME_REPOSITORY }}:v4.12.1-llama-1e4440518
+            ${{ env.RUNTIME_REPOSITORY }}:v4.12.1-llama-d14460c1c
             ${{ env.RUNTIME_REPOSITORY }}:v4.12.1-llama-latest
 
       - name: Verify published runtime
@@ -180,7 +180,7 @@ jobs:
       - name: Retain build evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: localai-v4.12.1-llama-1e4440518-evidence
+          name: localai-v4.12.1-llama-d14460c1c-evidence
           path: evidence
           if-no-files-found: error
           retention-days: 90

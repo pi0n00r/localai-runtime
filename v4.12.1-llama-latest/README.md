@@ -37,7 +37,7 @@ commit, patch hash, and upstream pull request are recorded in `SOURCE.lock`.
 
 Published tags:
 
-- `ghcr.io/pi0n00r/localai:v4.12.1-llama-1e4440518`
+- `ghcr.io/pi0n00r/localai:v4.12.1-llama-d14460c1c`
 - `ghcr.io/pi0n00r/localai:v4.12.1-llama-latest`
 
 Both tags are mutable aliases. The schema correction advanced them beyond the
