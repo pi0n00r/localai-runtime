@@ -27,8 +27,10 @@
     "backend_source": "library"
   },
   "result": {
-    "binary_sha256": null,
-    "oci_index": null,
-    "linux_amd64_manifest": null
+    "build_recipe_commit": "422c5f6993ce0eff9e30a04a297607c8661e1cc8",
+    "build_run": "https://github.com/pi0n00r/localai-runtime/actions/runs/46126418881",
+    "binary_sha256": "c1ceb81b800846d921b204af58047963231ce0dac66da22bb381b1d732f029ed",
+    "oci_index": "sha256:5ff550d86ab8d30467cde65c9cb0a8c5a3abe30baeac24d30af27b990d0607ea",
+    "linux_amd64_manifest": "sha256:7b19d4eb49a50ab3c7497562c6bf1151d82a9a8c08088d89a2eead1bfb34b1c4"
   }
 }

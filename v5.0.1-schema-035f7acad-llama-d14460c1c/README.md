@@ -34,6 +34,16 @@ with the exact base digest from `SOURCE.lock`. Do not substitute a floating
 tag. Verify the image labels, `/local-ai --version`, and the executable
 llama.cpp backend before deployment.
 
+The accepted public build is:
+
+```text
+ghcr.io/pi0n00r/localai:v5.0.1-schema-035f7acad-llama-d14460c1c
+sha256:5ff550d86ab8d30467cde65c9cb0a8c5a3abe30baeac24d30af27b990d0607ea
+```
+
+Use the tag and digest together, or the digest directly. The digest is the
+release identity; the floating compatibility tag is not.
+
 The schema patch generates bounded GBNF but does not enforce `uniqueItems`.
 LocalAI's existing invalid-schema fallback is unchanged; retain the downstream
 validator.
