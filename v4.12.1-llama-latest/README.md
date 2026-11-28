@@ -50,9 +50,9 @@ The image targets ROCm 7.2.1 and `gfx1151`. The backend lives at
 operator-managed backends. User-installed backends retain LocalAI's normal
 precedence over the embedded system backend.
 
-The prior `1e4440518` AIgis visitor deployment and its inference-only acceptance
-are preserved in [BUILD-RECEIPT.md](BUILD-RECEIPT.md). The caught-up candidate is
-not deployed: production now runs a separately qualified LocalAI v5.0.1 server,
-so a v5.0.1 plus caught-up-backend assembly must pass its own consumer tests.
+The prior `1e4440518` deployment and its inference-only acceptance are preserved
+in the private release receipt. The caught-up candidate is
+not a v5.0.1 replacement; a v5.0.1 plus caught-up-backend assembly must pass
+its own consumer tests.
 Neither this build nor the prior acceptance qualifies unrelated consumers,
 CPU/offline installation, clean-machine inference or LKG promotion.

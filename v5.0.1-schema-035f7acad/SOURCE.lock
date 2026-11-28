@@ -18,7 +18,7 @@
     "gpu_target": "gfx1151"
   },
   "builder": {
-    "host": "sonyhal",
+    "host": "private-amd64-builder",
     "go_version": "go1.27.4",
     "cgo_enabled": false,
     "tags": ["nosqlite", "purego_utp"],
