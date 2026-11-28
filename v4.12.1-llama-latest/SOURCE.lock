@@ -40,6 +40,6 @@
     "build_type": "hipblas",
     "amdgpu_targets": ["gfx1151"],
     "rocm_base": "docker.io/rocm/dev-ubuntu-24.04@sha256:fe29799baf7b8db986a707110c15579dc0fb6e39d48973fbb82dfc33a0c7e179",
-    "grpc_builder": "quay.io/go-skynet/ci-cache@sha256:f56be8225e04d41a5783ebb7a33e6c43ab75123680559909bdae2000d5d6e7b2"
+    "grpc_builder": "quay.io/go-skynet/ci-cache@sha256:13a3ab082a9256c102e4adc07e05f6dbb563ec9ee87f097b5a044577e70a2dca"
   }
 }
