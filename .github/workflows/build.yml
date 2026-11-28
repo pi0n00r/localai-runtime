@@ -51,7 +51,7 @@ jobs:
           git -C "$RUNNER_TEMP/LocalAI" checkout --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/LocalAI" rev-parse HEAD)" = "$LOCALAI_COMMIT"
           test "$(sha256sum "$GITHUB_WORKSPACE/v4.12.1-llama-latest/localai-v4.12.1-llama.patch" | cut -d " " -f 1)" = \
-            "1bd3ebdbd70ca8bf3c1c7b180adf245fab5a62b23ae2ba4cb9d4ea49c99200d5"
+            "74d35beef6325ee075669557d18df1cf2d06df19a6698c6ec0a0c1402a11c29e"
           git -C "$RUNNER_TEMP/LocalAI" apply \
             "$GITHUB_WORKSPACE/v4.12.1-llama-latest/localai-v4.12.1-llama.patch"
           test "$(sha256sum "$GITHUB_WORKSPACE/v4.12.1-llama-latest/localai-json-schema-bounds.patch" | cut -d " " -f 1)" = \

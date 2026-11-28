@@ -12,10 +12,10 @@ index 3bce117..9a97548 100644
  CMAKE_ARGS?=
  BUILD_TYPE?=
 diff --git a/backend/cpp/llama-cpp/grpc-server.cpp b/backend/cpp/llama-cpp/grpc-server.cpp
-index 21e556b..123d5d5 100644
+index 21e556b..a9c8685 100644
 --- a/backend/cpp/llama-cpp/grpc-server.cpp
 +++ b/backend/cpp/llama-cpp/grpc-server.cpp
-@@ -43,6 +43,12 @@
+@@ -43,6 +43,18 @@
  #if __has_include("server-stream.cpp")
  #include "server-stream.cpp"
  #endif
@@ -25,10 +25,16 @@ index 21e556b..123d5d5 100644
 +#if __has_include("server-realtime.cpp")
 +#include "server-realtime.cpp"
 +#endif
++// Prompt-cache and slot-scheduler implementations moved out of
++// server-context.cpp in newer llama.cpp. Keep them in this single-TU gRPC
++// backend when the split source is present.
++#if __has_include("server-slot-sched.cpp")
++#include "server-slot-sched.cpp"
++#endif
  #if __has_include("server-decision.cpp")
  #define LOCALAI_HAS_NATIVE_DECISIONS 1
  #include "server-decision.cpp"
-@@ -3114,7 +3120,7 @@ public:
+@@ -3114,7 +3126,7 @@ public:
  
              tasks.reserve(documents.size());
              for (size_t i = 0; i < documents.size(); i++) {
@@ -37,7 +43,7 @@ index 21e556b..123d5d5 100644
                  server_task task = server_task(SERVER_TASK_TYPE_RERANK);
                  task.id = rd.queue_tasks.get_new_id();
                  task.index = i;
-@@ -3430,7 +3436,8 @@ public:
+@@ -3430,7 +3442,8 @@ public:
                  return grpc::Status(grpc::StatusCode::UNIMPLEMENTED,
                      "This decision model requires an image-capable projector for image input");
              }
