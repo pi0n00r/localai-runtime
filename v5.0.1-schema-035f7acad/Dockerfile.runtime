@@ -1,0 +1,7 @@
+FROM ghcr.io/pi0n00r/localai@sha256:66d5bbc27b638d1939266bdb277e8701df3810d18d252eba46ba6a175a49ac9d
+COPY --chmod=0755 local-ai /local-ai
+LABEL org.opencontainers.image.version="v5.0.1-schema-035f7acad" \
+      com.bajaj.localai.upstream-commit="dd5780aa904d132c784867d37fc713df8d984c8a" \
+      com.bajaj.localai.schema-patch-sha256="0c386dd09cd31c31a47ccd3e4869ffbfa8e9178640fd022effbe2af18f00f290" \
+      com.bajaj.localai.server-sha256="52050459877dc0bdf9a828e79107e6b7511e8d20783bebbeaca4ca736e4db11e" \
+      com.bajaj.llama-cpp.commit="1e44405182af8f404b7454497160a0539653c68c"
