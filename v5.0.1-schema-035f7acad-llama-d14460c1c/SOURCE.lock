@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "localai": {
+    "repository": "https://github.com/mudler/LocalAI",
+    "tag": "v5.0.1",
+    "commit": "dd5780aa904d132c784867d37fc713df8d984c8a"
+  },
+  "schema_bounds_patch": {
+    "origin": "https://github.com/pi0n00r/localai-runtime/tree/9f42f765506b1dc84f93b6c9018a2d0b12a2e3b6/v4.12.1-llama-latest/localai-json-schema-bounds.patch",
+    "path": "localai-json-schema-bounds.patch",
+    "sha256": "0c386dd09cd31c31a47ccd3e4869ffbfa8e9178640fd022effbe2af18f00f290"
+  },
+  "runtime_base": {
+    "image": "ghcr.io/pi0n00r/localai",
+    "digest": "sha256:79873a2dc25af5b4af1b3155cea3ce3b8d6dba02f59be0865e80175d0f1d4b97",
+    "linux_amd64_manifest": "sha256:5556f0e4843d0d428686bf306f5b19ae2f79833a8eb565fd9ffce118202af4ae",
+    "llama_cpp_commit": "d14460c1c9b0a64f1f6bb3f1c15f1274d95ccfcf",
+    "rocm": "7.2.1",
+    "gpu_target": "gfx1151"
+  },
+  "builder": {
+    "host": "github-actions-ubuntu-24.04",
+    "go_version": "go1.27.4",
+    "cgo_enabled": false,
+    "tags": ["nosqlite", "purego_utp"],
+    "model_source": "library",
+    "backend_source": "library"
+  },
+  "result": {
+    "build_recipe_commit": "422c5f6993ce0eff9e30a04a297607c8661e1cc8",
+    "build_run": "https://github.com/pi0n00r/localai-runtime/actions/runs/46126418881",
+    "binary_sha256": "c1ceb81b800846d921b204af58047963231ce0dac66da22bb381b1d732f029ed",
+    "oci_index": "sha256:5ff550d86ab8d30467cde65c9cb0a8c5a3abe30baeac24d30af27b990d0607ea",
+    "linux_amd64_manifest": "sha256:7b19d4eb49a50ab3c7497562c6bf1151d82a9a8c08088d89a2eead1bfb34b1c4"
+  }
+}

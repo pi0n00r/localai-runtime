@@ -18,16 +18,12 @@ reviewed merge source `d14460c1c9b0a64f1f6bb3f1c15f1274d95ccfcf`.
 - Patched LocalAI server SHA256: `52af33b033928ab91634c7c0f5c0dcd6525919526129ec4533fd023b704d310e`.
 - LocalAI source adapter SHA256: `74d35beef6325ee075669557d18df1cf2d06df19a6698c6ec0a0c1402a11c29e`.
 - Rebased score patch SHA256: `8ca5d1ce9a01c2adbc2538f9eddd0e62a61c9beadbd1bcf0069f7e9919d6425b`.
-- A clean CPU server build at fork head `630a9c076` completed on Sonyhal, and all eight focused prompt-cache/slot tests passed, including LRU misses, live LCP reuse, idle-slot restore and cache-pressure cases.
+- A clean CPU server build at fork head `630a9c076` completed, and all eight focused prompt-cache/slot tests passed, including LRU misses, live LCP reuse, idle-slot restore and cache-pressure cases.
 - Both versioned `v4.12.1-llama-d14460c1c` tags and the two `v4.12.1-llama-latest` aliases independently resolved to the recorded index digests after publication.
 
 This is a digest-addressed build candidate, not a production or LKG promotion.
-Production currently runs the separately qualified LocalAI v5.0.1 schema-fixed
-server image `local/bajaj-localai:v5.0.1-schema-035f7acad` (image ID
-`sha256:35f19321225b32cca38e51f5b660054680ee7e8f087b18ee1a89e693d50ea7e3`)
-over the prior `1e4440518` backend. Replacing that backend requires a distinct
-v5.0.1 plus `d14460c1c` assembly and inference acceptance; this v4.12.1 image
-must not be substituted for the live v5.0.1 services.
+A v5.0.1 plus `d14460c1c` assembly requires separate inference acceptance; this
+v4.12.1 image must not be substituted for a qualified v5.0.1 service.
 
 ## Prior qualified 1e444 release
 
@@ -67,28 +63,10 @@ digest is therefore tied to source, build and verification.
 
 ### Deployment and acceptance boundary
 
-The November 13 AIgis production receipt records the corrected Gemma4-Vision
-worker on AIden VM135 and the original runtime retained by the port-8080 router.
-The saved Compose selects the corrected image for both services on a subsequent
-recreation; saved intent and that recorded running-router image are distinct.
-
-On November 14, the live visitor endpoint reports
-`v4.12.1-schema-035f7acad`, readiness returns 200 and the catalog advertises
-`gemma4-vision`. Its saved worker Compose and model YAML exactly match the
-November 13 production receipt hashes.
-
-Focused verification recorded 36 grammar tests, the OpenAI endpoint package,
-and 50 AIgis tests passing. Retained arrival/departure inputs completed normally
-at about 9.9/9.2 seconds with 145/119 completion tokens, without repetition or
-truncation. Those checks performed inference only: no announcement, event replay
-or LKG promotion is claimed. Full-context, unrelated tool workflows and other
-hardware are not newly qualified by these checks.
-
-The worker uses numeric GPU groups 44/992, one slot, four threads, 262144
-context, F16 KV, 560 image tokens and batch/microbatch 1024.
-Private deployment evidence and recovery material remain in the canonical
-LocalAI project; source-owned restoration files are in
-`bajaj/crustacea/deploy/bajaj/inference/gemma4-vision-aiden`.
+The prior release passed its retained consumer-specific inference checks. Those
+private production and recovery details remain in the access-controlled release
+receipt rather than this public source record. The caught-up v4.12.1 candidate
+was not substituted for a separately qualified v5.0.1 server.
 
 CPU-specific builds, offline installation bundles and clean-machine inference
 remain **unverified**. A source reconstruction package is not an offline runtime

@@ -1,0 +1,141 @@
+name: LocalAI v5.0.1 with caught-up llama.cpp
+
+on:
+  push:
+    branches:
+      - localai-v5.0.1-schema-20261128
+    paths:
+      - .github/workflows/build-v5.yml
+      - v5.0.1-schema-035f7acad-llama-d14460c1c/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  attestations: write
+  id-token: write
+
+concurrency:
+  group: localai-v5.0.1-llama-d14460c1c
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      RECIPE: v5.0.1-schema-035f7acad-llama-d14460c1c
+      RELEASE_VERSION: v5.0.1-schema-035f7acad-llama-d14460c1c
+      LOCALAI_COMMIT: dd5780aa904d132c784867d37fc713df8d984c8a
+      LLAMA_COMMIT: d14460c1c9b0a64f1f6bb3f1c15f1274d95ccfcf
+      BASE_IMAGE: ghcr.io/pi0n00r/localai@sha256:79873a2dc25af5b4af1b3155cea3ce3b8d6dba02f59be0865e80175d0f1d4b97
+      RUNTIME_REPOSITORY: ghcr.io/pi0n00r/localai
+
+    steps:
+      - name: Check out build recipe
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Prepare exact LocalAI source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 0022
+          git init "$RUNNER_TEMP/LocalAI"
+          git -C "$RUNNER_TEMP/LocalAI" remote add origin https://github.com/mudler/LocalAI.git
+          git -C "$RUNNER_TEMP/LocalAI" fetch --depth 1 origin "$LOCALAI_COMMIT"
+          git -C "$RUNNER_TEMP/LocalAI" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/LocalAI" rev-parse HEAD)" = "$LOCALAI_COMMIT"
+          test "$(sha256sum "$RECIPE/localai-json-schema-bounds.patch" | cut -d ' ' -f 1)" = \
+            0c386dd09cd31c31a47ccd3e4869ffbfa8e9178640fd022effbe2af18f00f290
+          git -C "$RUNNER_TEMP/LocalAI" apply --check \
+            "$GITHUB_WORKSPACE/$RECIPE/localai-json-schema-bounds.patch"
+          git -C "$RUNNER_TEMP/LocalAI" apply \
+            "$GITHUB_WORKSPACE/$RECIPE/localai-json-schema-bounds.patch"
+          git -C "$RUNNER_TEMP/LocalAI" diff --check
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22.x'
+
+      - name: Test and build patched LocalAI server
+        id: server
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 0022
+          make -C "$RUNNER_TEMP/LocalAI" protogen-go
+          CGO_ENABLED=0 go -C "$RUNNER_TEMP/LocalAI" test \
+            -tags=nosqlite,purego_utp \
+            ./pkg/functions/grammars ./core/http/endpoints/openai
+          CGO_ENABLED=0 make -C "$RUNNER_TEMP/LocalAI" build \
+            BINARY_NAME=local-ai-static \
+            VERSION="$RELEASE_VERSION" \
+            LOCALAI_MODEL_SOURCE=library \
+            LOCALAI_BACKEND_SOURCE=library
+          install -m 0755 "$RUNNER_TEMP/LocalAI/local-ai-static" "$RECIPE/local-ai"
+          sha256=$(sha256sum "$RECIPE/local-ai" | cut -d ' ' -f 1)
+          printf '%s  %s\n' "$sha256" local-ai > "$RECIPE/local-ai.sha256"
+          printf 'sha256=%s\n' "$sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+
+      - name: Log in to GHCR
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish runtime
+        id: runtime
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: ${{ env.RECIPE }}
+          file: ${{ env.RECIPE }}/Dockerfile.runtime
+          platforms: linux/amd64
+          push: true
+          provenance: mode=max
+          sbom: true
+          build-args: |
+            BASE_IMAGE=${{ env.BASE_IMAGE }}
+            LOCALAI_COMMIT=${{ env.LOCALAI_COMMIT }}
+            LLAMA_COMMIT=${{ env.LLAMA_COMMIT }}
+            SERVER_SHA256=${{ steps.server.outputs.sha256 }}
+          tags: |
+            ${{ env.RUNTIME_REPOSITORY }}:${{ env.RELEASE_VERSION }}
+            ${{ env.RUNTIME_REPOSITORY }}:v5.0.1-llama-latest
+
+      - name: Verify published runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${RUNTIME_REPOSITORY}@${{ steps.runtime.outputs.digest }}"
+          docker pull "$image"
+          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.localai.commit" }}' "$image")" = "$LOCALAI_COMMIT"
+          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.llama-cpp.commit" }}' "$image")" = "$LLAMA_COMMIT"
+          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.localai.server-sha256" }}' "$image")" = '${{ steps.server.outputs.sha256 }}'
+          docker run --rm --entrypoint /bin/sh "$image" -ec \
+            'test -x /var/lib/local-ai/backends/llama-cpp/run.sh; test -x /local-ai'
+          docker run --rm --entrypoint /local-ai "$image" --version | grep -F "$RELEASE_VERSION"
+          mkdir -p evidence
+          cp "$RECIPE/SOURCE.lock" evidence/SOURCE.lock
+          cp "$RECIPE/local-ai.sha256" evidence/local-ai.sha256
+          printf '%s  %s\n' '${{ steps.runtime.outputs.digest }}' localai-runtime > evidence/IMAGE-DIGESTS
+          docker buildx imagetools inspect --raw "$image" > evidence/runtime-manifest.json
+          sha256sum evidence/* > evidence/SHA256SUMS
+
+      - name: Retain build evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: localai-v5.0.1-llama-d14460c1c-evidence
+          path: evidence
+          if-no-files-found: error
+          retention-days: 90
