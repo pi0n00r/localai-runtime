@@ -1,5 +1,5 @@
 diff --git a/backend/cpp/llama-cpp/Makefile b/backend/cpp/llama-cpp/Makefile
-index 3bce117..58ec5c7 100644
+index 3bce117..9a97548 100644
 --- a/backend/cpp/llama-cpp/Makefile
 +++ b/backend/cpp/llama-cpp/Makefile
 @@ -1,6 +1,6 @@
@@ -12,7 +12,7 @@ index 3bce117..58ec5c7 100644
  CMAKE_ARGS?=
  BUILD_TYPE?=
 diff --git a/backend/cpp/llama-cpp/grpc-server.cpp b/backend/cpp/llama-cpp/grpc-server.cpp
-index 21e556b..4af5b21 100644
+index 21e556b..123d5d5 100644
 --- a/backend/cpp/llama-cpp/grpc-server.cpp
 +++ b/backend/cpp/llama-cpp/grpc-server.cpp
 @@ -43,6 +43,12 @@
@@ -37,3 +37,13 @@ index 21e556b..4af5b21 100644
                  server_task task = server_task(SERVER_TASK_TYPE_RERANK);
                  task.id = rd.queue_tasks.get_new_id();
                  task.index = i;
+@@ -3430,7 +3436,8 @@ public:
+                 return grpc::Status(grpc::StatusCode::UNIMPLEMENTED,
+                     "This decision model requires an image-capable projector for image input");
+             }
+-            const auto questions = decision.parse_questions(body);
++            const auto questions = decision.parse_questions(
++                body, ctx_server.impl->mctx && mtmd_support_audio(ctx_server.impl->mctx));
+             std::vector<raw_buffer> files;
+             const json state = decision.parse_state(body, files);
+             if (context->IsCancelled()) {

@@ -13,7 +13,7 @@
   },
   "localai_source_patch": {
     "path": "localai-v4.12.1-llama.patch",
-    "sha256": "5756139841b02627f831191e8f1391bd76c6328b4f90aa4acf7a4efd5da90eec",
+    "sha256": "1bd3ebdbd70ca8bf3c1c7b180adf245fab5a62b23ae2ba4cb9d4ea49c99200d5",
     "purpose": "Pin the maintained llama.cpp source, adapt text-only rerank, and include split realtime definitions in the gRPC target"
   },
   "localai_schema_bounds_fix": {
