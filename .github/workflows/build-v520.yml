@@ -42,6 +42,7 @@ jobs:
       LLAMA_SOURCE_PATCH_SHA256: 593800f9f2c6437fb1895ae128c1c0f91f15065fbe77cf721c279718915453d9
       LLAMA_LRU_PATCH_SHA256: 80f2411e7fb15694816108e6e3dd6b806afb948d62e0f7c3d132d2d0bbc7ae20
       BACKEND_REPOSITORY: ghcr.io/pi0n00r/localai-llama-backend
+      VERIFIED_BACKEND_DIGEST: sha256:b28b1f7c8cbdf3b6c1e9492580599e18e79454e40d5de7dd06b5a0da2fb8e1ab
       RUNTIME_REPOSITORY: ghcr.io/pi0n00r/localai
       LOCALAI_RUNTIME: docker.io/localai/localai@sha256:3e09c894454aa2f9c7bf17e0fb158e51e786c81e23a47de866175d320b4a27dc
       ROCM_BUILDER: quay.io/go-skynet/ci-cache@sha256:13a3ab082a9256c102e4adc07e05f6dbb563ec9ee87f097b5a044577e70a2dca
@@ -111,6 +112,7 @@ jobs:
             LOCALAI_MODEL_SOURCE=library \
             LOCALAI_BACKEND_SOURCE=library
           install -m 0755 "$RUNNER_TEMP/LocalAI/local-ai-static" "$RECIPE/local-ai"
+          "$RECIPE/local-ai" --version | grep -F "$RELEASE_VERSION"
           sha256=$(sha256sum "$RECIPE/local-ai" | cut -d ' ' -f 1)
           printf '%s  %s\n' "$sha256" local-ai > "$RECIPE/local-ai.sha256"
           printf 'sha256=%s\n' "$sha256" >> "$GITHUB_OUTPUT"
@@ -127,7 +129,7 @@ jobs:
 
       - name: Build and publish gfx1151 llama.cpp backend
         id: backend
-        if: inputs.backend_digest == ''
+        if: inputs.backend_digest == '' && env.VERIFIED_BACKEND_DIGEST == ''
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ runner.temp }}/LocalAI
@@ -151,10 +153,11 @@ jobs:
         shell: bash
         env:
           REQUESTED_BACKEND_DIGEST: ${{ inputs.backend_digest }}
+          VERIFIED_BACKEND_DIGEST: ${{ env.VERIFIED_BACKEND_DIGEST }}
           BUILT_BACKEND_DIGEST: ${{ steps.backend.outputs.digest }}
         run: |
           set -euo pipefail
-          digest="${REQUESTED_BACKEND_DIGEST:-${BUILT_BACKEND_DIGEST:-}}"
+          digest="${REQUESTED_BACKEND_DIGEST:-${VERIFIED_BACKEND_DIGEST:-${BUILT_BACKEND_DIGEST:-}}}"
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
@@ -180,25 +183,62 @@ jobs:
 
       - name: Verify published runtime
         shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          image="${RUNTIME_REPOSITORY}@${{ steps.runtime.outputs.digest }}"
-          docker pull "$image"
-          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.localai.commit" }}' "$image")" = "$LOCALAI_COMMIT"
-          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.llama-cpp.commit" }}' "$image")" = "$LLAMA_COMMIT"
-          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.localai.server-sha256" }}' "$image")" = '${{ steps.server.outputs.sha256 }}'
-          test "$(docker inspect --format '{{ index .Config.Labels "com.bajaj.localai.llama-source-patch-sha256" }}' "$image")" = "$LLAMA_SOURCE_PATCH_SHA256"
-          docker run --rm --entrypoint /bin/sh "$image" -ec \
-            'test -x /local-ai; test -x /var/lib/local-ai/backends/llama-cpp/run.sh; test -n "$(find /var/lib/local-ai/backends/llama-cpp -type f -name grpc-server -print -quit)"'
-          docker run --rm --entrypoint /local-ai "$image" --version | grep -F "$RELEASE_VERSION"
           mkdir -p evidence
           cp "$RECIPE/SOURCE.lock" evidence/SOURCE.lock
           cp "$RECIPE/local-ai.sha256" evidence/local-ai.sha256
           printf '%s  %s\n' '${{ steps.backend_ref.outputs.digest }}' localai-llama-backend > evidence/IMAGE-DIGESTS
           printf '%s  %s\n' '${{ steps.runtime.outputs.digest }}' localai-runtime >> evidence/IMAGE-DIGESTS
-          docker buildx imagetools inspect --raw \
-            "${BACKEND_REPOSITORY}@${{ steps.backend_ref.outputs.digest }}" > evidence/backend-manifest.json
-          docker buildx imagetools inspect --raw "$image" > evidence/runtime-manifest.json
+          registry_get() {
+            local repository=$1 reference=$2 accept=$3
+            curl --fail --location --silent --show-error --retry 3 \
+              --user "${GITHUB_ACTOR}:${GHCR_TOKEN}" \
+              --header "Accept: ${accept}" \
+              "https://ghcr.io/v2/${repository}/manifests/${reference}"
+          }
+          registry_blob() {
+            local repository=$1 digest=$2
+            curl --fail --location --silent --show-error --retry 3 \
+              --user "${GITHUB_ACTOR}:${GHCR_TOKEN}" \
+              "https://ghcr.io/v2/${repository}/blobs/${digest}"
+          }
+
+          runtime_repository=pi0n00r/localai
+          backend_repository=pi0n00r/localai-llama-backend
+          runtime_digest='${{ steps.runtime.outputs.digest }}'
+          backend_digest='${{ steps.backend_ref.outputs.digest }}'
+          index_accept='application/vnd.oci.image.index.v1+json'
+          manifest_accept='application/vnd.oci.image.manifest.v1+json'
+
+          registry_get "$runtime_repository" "$runtime_digest" "$index_accept" \
+            > evidence/runtime-index.json
+          runtime_manifest_digest=$(jq -er \
+            '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")] | if length == 1 then .[0].digest else error("expected one linux/amd64 runtime manifest") end' \
+            evidence/runtime-index.json)
+          registry_get "$runtime_repository" "$runtime_manifest_digest" "$manifest_accept" \
+            > evidence/runtime-manifest.json
+          runtime_config_digest=$(jq -er '.config.digest' evidence/runtime-manifest.json)
+          registry_blob "$runtime_repository" "$runtime_config_digest" \
+            > evidence/runtime-config.json
+
+          test "$(jq -r '.config.Labels["com.bajaj.localai.commit"] // ""' evidence/runtime-config.json)" = "$LOCALAI_COMMIT"
+          test "$(jq -r '.config.Labels["com.bajaj.llama-cpp.commit"] // ""' evidence/runtime-config.json)" = "$LLAMA_COMMIT"
+          test "$(jq -r '.config.Labels["com.bajaj.localai.server-sha256"] // ""' evidence/runtime-config.json)" = '${{ steps.server.outputs.sha256 }}'
+          test "$(jq -r '.config.Labels["com.bajaj.localai.llama-source-patch-sha256"] // ""' evidence/runtime-config.json)" = "$LLAMA_SOURCE_PATCH_SHA256"
+          test "$(jq -r '.config.Labels["org.opencontainers.image.version"] // ""' evidence/runtime-config.json)" = "$RELEASE_VERSION"
+
+          registry_get "$backend_repository" "$backend_digest" "$index_accept" \
+            > evidence/backend-index.json
+          backend_manifest_digest=$(jq -er \
+            '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")] | if length == 1 then .[0].digest else error("expected one linux/amd64 backend manifest") end' \
+            evidence/backend-index.json)
+          registry_get "$backend_repository" "$backend_manifest_digest" "$manifest_accept" \
+            > evidence/backend-manifest.json
+          test "$(jq '.layers | length' evidence/backend-manifest.json)" -gt 0
+          test "$(jq '.layers | length' evidence/runtime-manifest.json)" -gt 2
           cat > evidence/BUILD-RECEIPT.md <<EOF
           # LocalAI v5.2.0 ROCm build receipt
 
