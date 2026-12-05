@@ -1,0 +1,32 @@
+# AI-NOTICE:Schema-Version=0.1
+# AI-NOTICE:License=MIT
+# AI-NOTICE:Project=localai-runtime
+# AI-NOTICE:Repository=https://github.com/pi0n00r/localai-runtime
+# AI-NOTICE:Author=pi0n00r
+
+ARG BACKEND_IMAGE
+ARG LOCALAI_IMAGE
+FROM ${BACKEND_IMAGE} AS llama_backend
+
+FROM ${LOCALAI_IMAGE}
+
+ARG LOCALAI_COMMIT
+ARG LLAMA_COMMIT
+ARG LLAMA_SOURCE_PATCH_SHA256
+ARG SERVER_SHA256
+
+USER root
+RUN rm -rf /var/lib/local-ai/backends/llama-cpp && \
+    mkdir -p /var/lib/local-ai/backends/llama-cpp
+COPY --from=llama_backend / /var/lib/local-ai/backends/llama-cpp/
+COPY --chmod=0755 local-ai /local-ai
+
+LABEL org.opencontainers.image.title="LocalAI v5.2.0 with maintained llama.cpp ROCm backend" \
+      org.opencontainers.image.source="https://github.com/pi0n00r/localai-runtime" \
+      org.opencontainers.image.version="v5.2.0-llama-47210b318" \
+      org.opencontainers.image.licenses="MIT" \
+      com.bajaj.localai.commit="${LOCALAI_COMMIT}" \
+      com.bajaj.localai.server-sha256="${SERVER_SHA256}" \
+      com.bajaj.localai.llama-source-patch-sha256="${LLAMA_SOURCE_PATCH_SHA256}" \
+      com.bajaj.llama-cpp.commit="${LLAMA_COMMIT}" \
+      com.bajaj.localai.backend="llama-cpp/hipblas/gfx1151/rocm10.1"

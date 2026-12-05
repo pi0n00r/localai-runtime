@@ -1,0 +1,12 @@
+diff --git a/backend/cpp/llama-cpp/Makefile b/backend/cpp/llama-cpp/Makefile
+index 0ed8741a8..482e87ff7 100644
+--- a/backend/cpp/llama-cpp/Makefile
++++ b/backend/cpp/llama-cpp/Makefile
+@@ -2,5 +2,5 @@
+-LLAMA_VERSION?=a4e5552dbbb8128d5a3335b7dafba40a45a24eac
+-LLAMA_REPO?=https://github.com/ggerganov/llama.cpp
++LLAMA_VERSION?=47210b31834a5af36d5a576d48e6f6f0291b5f08
++LLAMA_REPO?=https://github.com/pi0n00r/llama.cpp.git
+ 
+ CMAKE_ARGS?=
+ BUILD_TYPE?=
