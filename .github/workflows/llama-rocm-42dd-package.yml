@@ -108,8 +108,31 @@ jobs:
           cp "$RUNNER_TEMP/llama-version.txt" build/bin/BUILD-VERSION.txt
           printf 'source_sha=%s\nrocm_version=%s\ngpu_target=gfx1151\nplatform=linux-x86_64\nbuild_type=Release\n' \
             "$SOURCE_SHA" "$ROCM_VERSION" > build/bin/BUILD-MANIFEST.txt
-          tar -C build/bin --transform="s,^,${PACKAGE_NAME}/," -czf "${PACKAGE_NAME}.tar.gz" .
-          tar -tzf "${PACKAGE_NAME}.tar.gz" > /dev/null
+          package_staging="$RUNNER_TEMP/package-staging/$PACKAGE_NAME"
+          mkdir -p "$package_staging"
+          cp -a build/bin/. "$package_staging/"
+          tar -C "$RUNNER_TEMP/package-staging" -czf "${PACKAGE_NAME}.tar.gz" "$PACKAGE_NAME"
+          mkdir -p "$RUNNER_TEMP/package-readback"
+          tar -xzf "${PACKAGE_NAME}.tar.gz" -C "$RUNNER_TEMP/package-readback"
+          unpacked="$RUNNER_TEMP/package-readback/$PACKAGE_NAME"
+          test -x "$unpacked/llama-server"
+          test -x "$unpacked/llama-cli"
+          test -f "$unpacked/libggml-hip.so"
+          while IFS= read -r -d '' link; do
+            if [ ! -e "$link" ]; then
+              echo "Broken package symlink: $link" >&2
+              exit 1
+            fi
+          done < <(find "$unpacked" -type l -print0)
+          grep -Fx "source_sha=$SOURCE_SHA" "$unpacked/BUILD-MANIFEST.txt"
+          "$unpacked/llama-server" --version 2>&1 | tee "$RUNNER_TEMP/package-version.txt"
+          grep -F "commit ${SOURCE_SHA:0:9}" "$RUNNER_TEMP/package-version.txt"
+          ldd "$unpacked/llama-server" | tee "$RUNNER_TEMP/unpacked-server-ldd.txt"
+          ldd "$unpacked/libggml-hip.so" | tee "$RUNNER_TEMP/unpacked-hip-ldd.txt"
+          if grep -q 'not found' "$RUNNER_TEMP/unpacked-server-ldd.txt" "$RUNNER_TEMP/unpacked-hip-ldd.txt"; then
+            echo 'Unresolved shared library in extracted package' >&2
+            exit 1
+          fi
           sha256sum "${PACKAGE_NAME}.tar.gz" > SHA256SUMS
           cat SHA256SUMS
 
