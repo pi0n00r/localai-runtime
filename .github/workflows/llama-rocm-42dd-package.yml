@@ -94,7 +94,10 @@ jobs:
           test -x build/bin/llama-server
           test -x build/bin/llama-cli
           test -f build/bin/libggml-hip.so
-          build/bin/llama-server --version | tee "$RUNNER_TEMP/llama-version.txt"
+          build/bin/llama-server --version 2>&1 | tee "$RUNNER_TEMP/llama-version.txt"
+          test -s "$RUNNER_TEMP/llama-version.txt"
+          grep -F "version: 1.1.1 (build" "$RUNNER_TEMP/llama-version.txt"
+          grep -F "commit ${SOURCE_SHA:0:9}" "$RUNNER_TEMP/llama-version.txt"
           ldd build/bin/llama-server | tee "$RUNNER_TEMP/server-ldd.txt"
           ldd build/bin/libggml-hip.so | tee "$RUNNER_TEMP/hip-ldd.txt"
           if grep -q 'not found' "$RUNNER_TEMP/server-ldd.txt" "$RUNNER_TEMP/hip-ldd.txt"; then
