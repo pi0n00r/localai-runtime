@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "candidate": "aigis-ba528597-a1798caa",
+  "localai": {
+    "repository": "https://github.com/pi0n00r/LocalAI.git",
+    "commit": "ba52859798b24a65a79952bb060c5c921548d047",
+    "backend_pin": "a1798caa4710c4e0a59bdad63f2e8aae69e1b65f",
+    "patch_count": 126,
+    "patch_manifest_sha256": "0485c349ac034fb6571cbf92c99a189c318c83c7d8d10edc70cf1f3e8fc97991",
+    "lru_patch_sha256": "602f2150c031eeabac707e7246be0acfd94c610fb1e805c3188f1576afb25602",
+    "gfx1151_patch_sha256": "649f98a1f6a89add5106dbf1aa691db03c6d5231761ac64dcda76ae11480cc0e"
+  },
+  "runtime_base": "docker.io/localai/localai@sha256:3e09c894454aa2f9c7bf17e0fb158e51e786c81e23a47de866175d320b4a27dc",
+  "backend_builder": "quay.io/go-skynet/ci-cache@sha256:13a3ab082a9256c102e4adc07e05f6dbb563ec9ee87f097b5a044577e70a2dca",
+  "cpu_variants_base": "docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+  "platform": "linux/amd64",
+  "build_type": "hipblas",
+  "amdgpu_targets": ["gfx1151"],
+  "status": "candidate-only"
+}
