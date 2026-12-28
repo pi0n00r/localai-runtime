@@ -1,6 +1,5 @@
 {
   "schema": 1,
-  "candidate": "aigis-ba528597-a1798caa",
   "localai": {
     "repository": "https://github.com/pi0n00r/LocalAI.git",
     "commit": "ba52859798b24a65a79952bb060c5c921548d047",
@@ -15,6 +14,10 @@
   "cpu_variants_base": "docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
   "platform": "linux/amd64",
   "build_type": "hipblas",
-  "amdgpu_targets": ["gfx1151"],
-  "status": "candidate-only"
+  "amdgpu_targets": [
+    "gfx1151"
+  ],
+  "status": "release",
+  "release": "v5.3.0-llama-a1798caa",
+  "verified_backend_manifest": "sha256:41250f13a23a11ee28ecb3fdbcfb5a4769aeb574f7306195b494ad57a7c49a1c"
 }
