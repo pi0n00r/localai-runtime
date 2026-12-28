@@ -17,9 +17,15 @@ LocalAI `ee1ba659`, llama.cpp `47210b318`, and the published runtime image:
 Earlier v4.12.1 and v5.0.1 recipes remain available in their versioned
 directories for reconstruction.
 
-## Next candidate
+## Next release
 
-[PR #10](https://github.com/pi0n00r/localai-runtime/pull/10) stages a
-separate candidate from LocalAI `ba528597` and its 126-patch llama.cpp backend
-pin `a1798caa`. Its hosted build and live GPU qualification are tracked
-independently of the current published recipe.
+The updated source and packaging changes are merged. They select LocalAI
+`ba528597` and its matched llama.cpp backend `a1798caa` with 126 patches,
+including cache-miss isolation and AMD `gfx1151` host-buffer compatibility
+fixes. Source verification, focused Go tests, server compilation and the
+ROCm image build passed.
+
+Final runtime qualification and release packaging are in progress. The
+versioned release above remains the published reference until its successor
+is ready. Public packages use LocalAI release naming, and archive contents
+retain the established project paths.
