@@ -1,0 +1,159 @@
+name: AIgis LocalAI compatible-pair candidate
+
+on:
+  push:
+    branches: [nc/aigis-ba528-20261228]
+    paths:
+      - .github/workflows/build-aigis-candidate.yml
+      - aigis-candidate-ba528597-a1798caa/**
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: aigis-ba528597-a1798caa
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      RECIPE: aigis-candidate-ba528597-a1798caa
+      LOCALAI_COMMIT: ba52859798b24a65a79952bb060c5c921548d047
+      LLAMA_COMMIT: a1798caa4710c4e0a59bdad63f2e8aae69e1b65f
+      PATCH_MANIFEST_SHA256: 0485c349ac034fb6571cbf92c99a189c318c83c7d8d10edc70cf1f3e8fc97991
+      LOCALAI_RUNTIME: docker.io/localai/localai@sha256:3e09c894454aa2f9c7bf17e0fb158e51e786c81e23a47de866175d320b4a27dc
+      ROCM_BUILDER: quay.io/go-skynet/ci-cache@sha256:b7484355690aac127ae18473f004b0a36a086f62e8edb511ac375e7cbf26ee8a
+      CPU_VARIANTS_BASE: docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+      BACKEND_REPOSITORY: ghcr.io/pi0n00r/localai-llama-backend
+      RUNTIME_REPOSITORY: ghcr.io/pi0n00r/localai
+    steps:
+      - name: Check out exact recipe
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare exact source and backend patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 0022
+          git init "$RUNNER_TEMP/LocalAI"
+          git -C "$RUNNER_TEMP/LocalAI" remote add origin https://github.com/pi0n00r/LocalAI.git
+          git -C "$RUNNER_TEMP/LocalAI" fetch --depth 1 origin "$LOCALAI_COMMIT"
+          git -C "$RUNNER_TEMP/LocalAI" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/LocalAI" rev-parse HEAD)" = "$LOCALAI_COMMIT"
+          grep -Fx "LLAMA_VERSION?=$LLAMA_COMMIT" "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/Makefile"
+          grep -Fx "LLAMA_REPO?=https://github.com/pi0n00r/llama.cpp" "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/Makefile"
+          patches="$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/patches"
+          test "$(find "$patches" -maxdepth 1 -type f -name "*.patch" | wc -l)" -eq 126
+          test "$(cd "$patches" && sha256sum -- *.patch | LC_ALL=C sort -k2 | sha256sum | cut -d " " -f 1)" = "$PATCH_MANIFEST_SHA256"
+          test "$(sha256sum "$patches/0348-lru-cache-miss-isolation.patch" | cut -d " " -f 1)" = 602f2150c031eeabac707e7246be0acfd94c610fb1e805c3188f1576afb25602
+          test "$(sha256sum "$patches/0349-gfx1151-no-direct-host-buft.patch" | cut -d " " -f 1)" = 649f98a1f6a89add5106dbf1aa691db03c6d5231761ac64dcda76ae11480cc0e
+          make -C "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp" llama.cpp/tools/grpc-server
+          test "$(git -C "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/llama.cpp" rev-parse HEAD)" = "$LLAMA_COMMIT"
+          git -C "$RUNNER_TEMP/LocalAI/backend/cpp/llama-cpp/llama.cpp" diff --check
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: 1.26.0
+          cache: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.x
+      - name: Test and build LocalAI server
+        id: server
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$RUNNER_TEMP/LocalAI" protogen-go
+          CGO_ENABLED=0 go -C "$RUNNER_TEMP/LocalAI" test -tags=nosqlite,purego_utp ./pkg/functions/grammars ./core/http/endpoints/openai
+          CGO_ENABLED=0 make -C "$RUNNER_TEMP/LocalAI" build BINARY_NAME=local-ai-static VERSION="aigis-candidate-ba528597-a1798caa" LOCALAI_MODEL_SOURCE=library LOCALAI_BACKEND_SOURCE=library
+          install -m 0755 "$RUNNER_TEMP/LocalAI/local-ai-static" "$RECIPE/local-ai"
+          "$RECIPE/local-ai" --version | grep -F aigis-candidate-ba528597-a1798caa
+          sha256=$(sha256sum "$RECIPE/local-ai" | cut -d " " -f 1)
+          printf "sha256=%s\n" "$sha256" >> "$GITHUB_OUTPUT"
+          printf "%s  local-ai\n" "$sha256" > "$RECIPE/local-ai.sha256"
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish gfx1151 backend
+        id: backend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: ${{ runner.temp }}/LocalAI
+          file: ${{ runner.temp }}/LocalAI/backend/Dockerfile.llama-cpp
+          platforms: linux/amd64
+          push: true
+          provenance: mode=max
+          sbom: true
+          build-args: |
+            BUILD_TYPE=hipblas
+            AMDGPU_TARGETS=gfx1151
+            BASE_IMAGE=${{ env.ROCM_BUILDER }}
+            BUILDER_BASE_IMAGE=${{ env.ROCM_BUILDER }}
+            CPU_VARIANTS_BASE_IMAGE=${{ env.CPU_VARIANTS_BASE }}
+            BUILDER_TARGET=builder-prebuilt
+          tags: ${{ env.BACKEND_REPOSITORY }}:aigis-candidate-ba528597-a1798caa-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Build and publish runtime candidate
+        id: runtime
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: ${{ env.RECIPE }}
+          file: ${{ env.RECIPE }}/Dockerfile.runtime
+          platforms: linux/amd64
+          push: true
+          provenance: mode=max
+          sbom: true
+          build-args: |
+            BACKEND_IMAGE=${{ env.BACKEND_REPOSITORY }}@${{ steps.backend.outputs.digest }}
+            LOCALAI_IMAGE=${{ env.LOCALAI_RUNTIME }}
+            LOCALAI_COMMIT=${{ env.LOCALAI_COMMIT }}
+            LLAMA_COMMIT=${{ env.LLAMA_COMMIT }}
+            PATCH_MANIFEST_SHA256=${{ env.PATCH_MANIFEST_SHA256 }}
+            SERVER_SHA256=${{ steps.server.outputs.sha256 }}
+          tags: ${{ env.RUNTIME_REPOSITORY }}:aigis-candidate-ba528597-a1798caa-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Read back OCI identities and size
+        shell: bash
+        env:
+          RUNTIME_DIGEST: ${{ steps.runtime.outputs.digest }}
+          BACKEND_DIGEST: ${{ steps.backend.outputs.digest }}
+          SERVER_SHA256: ${{ steps.server.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$RUNTIME_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$BACKEND_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          mkdir -p evidence
+          cp "$RECIPE/SOURCE.lock" "$RECIPE/local-ai.sha256" evidence/
+          docker buildx imagetools inspect --raw "$RUNTIME_REPOSITORY@$RUNTIME_DIGEST" > evidence/runtime-index.json
+          docker buildx imagetools inspect --raw "$BACKEND_REPOSITORY@$BACKEND_DIGEST" > evidence/backend-index.json
+          runtime_manifest=$(jq -er "[.manifests[] | select(.platform.os == \"linux\" and .platform.architecture == \"amd64\")] | if length == 1 then .[0].digest else error(\"runtime amd64 manifest\") end" evidence/runtime-index.json)
+          backend_manifest=$(jq -er "[.manifests[] | select(.platform.os == \"linux\" and .platform.architecture == \"amd64\")] | if length == 1 then .[0].digest else error(\"backend amd64 manifest\") end" evidence/backend-index.json)
+          docker buildx imagetools inspect --raw "$RUNTIME_REPOSITORY@$runtime_manifest" > evidence/runtime-manifest.json
+          docker buildx imagetools inspect --raw "$BACKEND_REPOSITORY@$backend_manifest" > evidence/backend-manifest.json
+          runtime_bytes=$(jq -er "[.layers[].size] | add" evidence/runtime-manifest.json)
+          backend_bytes=$(jq -er "[.layers[].size] | add" evidence/backend-manifest.json)
+          runtime_config=$(jq -er ".config.digest" evidence/runtime-manifest.json)
+          token=$(curl --fail --location --silent --show-error --retry 3 --get --data-urlencode "scope=repository:pi0n00r/localai:pull" https://ghcr.io/token | jq -er ".token")
+          curl --fail --location --silent --show-error --retry 3 --header "Authorization: Bearer $token" "https://ghcr.io/v2/pi0n00r/localai/blobs/$runtime_config" > evidence/runtime-config.json
+          test "$(jq -r ".config.Labels[\"com.bajaj.localai.commit\"] // \"\"" evidence/runtime-config.json)" = "$LOCALAI_COMMIT"
+          test "$(jq -r ".config.Labels[\"com.bajaj.llama-cpp.commit\"] // \"\"" evidence/runtime-config.json)" = "$LLAMA_COMMIT"
+          test "$(jq -r ".config.Labels[\"com.bajaj.localai.patch-manifest-sha256\"] // \"\"" evidence/runtime-config.json)" = "$PATCH_MANIFEST_SHA256"
+          test "$(jq -r ".config.Labels[\"com.bajaj.localai.server-sha256\"] // \"\"" evidence/runtime-config.json)" = "$SERVER_SHA256"
+          printf "recipe_commit=%s\nrun_id=%s\nruntime_index=%s\nruntime_manifest=%s\nruntime_layer_bytes=%s\nbackend_index=%s\nbackend_manifest=%s\nbackend_layer_bytes=%s\n" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$RUNTIME_DIGEST" "$runtime_manifest" "$runtime_bytes" "$BACKEND_DIGEST" "$backend_manifest" "$backend_bytes" > evidence/IMAGE-DIGESTS
+          cat evidence/IMAGE-DIGESTS
+          sha256sum evidence/* > evidence/SHA256SUMS
+      - name: Retain build evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: aigis-candidate-ba528597-a1798caa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence
+          if-no-files-found: error
+          retention-days: 30
