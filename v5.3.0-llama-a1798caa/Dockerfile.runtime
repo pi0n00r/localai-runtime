@@ -10,9 +10,9 @@ USER root
 RUN rm -rf /var/lib/local-ai/backends/llama-cpp && mkdir -p /var/lib/local-ai/backends/llama-cpp
 COPY --from=llama_backend / /var/lib/local-ai/backends/llama-cpp/
 COPY --chmod=0755 local-ai /local-ai
-LABEL org.opencontainers.image.title="AIgis LocalAI candidate with maintained llama.cpp" \
+LABEL org.opencontainers.image.title="LocalAI ROCm runtime with maintained llama.cpp" \
       org.opencontainers.image.source="https://github.com/pi0n00r/localai-runtime" \
-      org.opencontainers.image.version="aigis-candidate-ba528597-a1798caa" \
+      org.opencontainers.image.version="v5.3.0-llama-a1798caa" \
       com.bajaj.localai.commit="${LOCALAI_COMMIT}" \
       com.bajaj.localai.server-sha256="${SERVER_SHA256}" \
       com.bajaj.localai.patch-manifest-sha256="${PATCH_MANIFEST_SHA256}" \
