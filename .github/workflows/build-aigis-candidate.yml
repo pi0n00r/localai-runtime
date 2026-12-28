@@ -25,7 +25,7 @@ jobs:
       LLAMA_COMMIT: a1798caa4710c4e0a59bdad63f2e8aae69e1b65f
       PATCH_MANIFEST_SHA256: 0485c349ac034fb6571cbf92c99a189c318c83c7d8d10edc70cf1f3e8fc97991
       LOCALAI_RUNTIME: docker.io/localai/localai@sha256:3e09c894454aa2f9c7bf17e0fb158e51e786c81e23a47de866175d320b4a27dc
-      ROCM_BUILDER: quay.io/go-skynet/ci-cache@sha256:13a3ab082a9256c102e4adc07e05f6dbb563ec9ee87f097b5a044577e70a2dca
+      ROCM_BUILDER: quay.io/go-skynet/ci-cache@sha256:b7484355690aac127ae18473f004b0a36a086f62e8edb511ac375e7cbf26ee8a
       CPU_VARIANTS_BASE: docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
       BACKEND_REPOSITORY: ghcr.io/pi0n00r/localai-llama-backend
       RUNTIME_REPOSITORY: ghcr.io/pi0n00r/localai
