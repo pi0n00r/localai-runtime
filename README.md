@@ -1,19 +1,25 @@
 # LocalAI runtime images
 
-Reproducible LocalAI runtime images pinned to exact upstream and maintained
-backend source identities.
+This repository contains versioned recipes and source locks for Linux amd64
+LocalAI images with the maintained `pi0n00r/llama.cpp` backend. Each recipe
+pins its LocalAI source, backend source and patches, runtime base, builder,
+ROCm version, and GPU target. Published images are addressed by OCI digest;
+promotion to a serving system is a separate qualification step.
 
-The current build combines upstream LocalAI `v4.12.1` with the maintained
-`pi0n00r/llama.cpp` backend for Linux amd64, ROCm 7.2.1, and `gfx1151`.
-See [`v4.12.1-llama-latest/README.md`](v4.12.1-llama-latest/README.md) and its
-machine-readable `SOURCE.lock`.
+## Current published recipe
 
-Builds publish to `ghcr.io/pi0n00r/localai`. Friendly tags are aliases to
-digest-addressed images; production promotion is deliberately separate.
+The [v5.2.0 recipe](v5.2.0-llama-47210b318/README.md) targets ROCm 10.1 and
+`gfx1151`. Its [source lock](v5.2.0-llama-47210b318/SOURCE.lock) records
+LocalAI `ee1ba659`, llama.cpp `47210b318`, and the published runtime image:
 
-## Published release and reconstruction
+`ghcr.io/pi0n00r/localai:v5.2.0-llama-47210b318@sha256:e5f571a7a2aff3a36e5ad90d559042ec432b6d8c2ca432a827b6942d1d5f1178`
 
-The current runtime includes the JSON Schema bounds correction. See the
-[reconciled build and deployment record](v4.12.1-llama-latest/BUILD-RECEIPT.md)
-for source, image and validation identities, the original-tag boundary, and
-remaining CPU/offline/clean-machine qualification limits.
+Earlier v4.12.1 and v5.0.1 recipes remain available in their versioned
+directories for reconstruction.
+
+## Next candidate
+
+[PR #10](https://github.com/pi0n00r/localai-runtime/pull/10) stages a
+separate candidate from LocalAI `ba528597` and its 126-patch llama.cpp backend
+pin `a1798caa`. Its hosted build and live GPU qualification are tracked
+independently of the current published recipe.
